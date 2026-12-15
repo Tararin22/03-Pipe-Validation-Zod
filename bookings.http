@@ -1,40 +1,122 @@
+
 @host = http://localhost:3000/v1
 
-### อ่านรายการทั้งหมด (200)
+### 1. ดูรายการ (200)
 GET {{host}}/bookings
 
-### กรองสองเงื่อนไข (200)
+### 2. กรองตามห้องและวันที่ (200)
 GET {{host}}/bookings?room=R301&date=2026-12-14
 
-### ค้นหา (200)
+### 3. ค้นหาชื่อผู้จอง (200)
 GET {{host}}/bookings/search?q=anan
 
-### อ่านรายตัว (200)
+### 4. ดูการจองเดียว (200)
 GET {{host}}/bookings/3
 
-### สร้างรายการใหม่ (201)
+### 5. เพิ่มการจอง (201 ได้ id 11)
 POST {{host}}/bookings
 Content-Type: application/json
 
-{ "room": "R401", "bookedBy": "มานี มีนา", "date": "2026-12-21", "startHour": 9, "hours": 2 }
+{
+  "room": "R301",
+  "bookedBy": "ทดสอบ ระบบ",
+  "date": "2026-12-20",
+  "startHour": 9,
+  "hours": 2
+}
 
-### แก้ไขบางเขตข้อมูล (200)
-PATCH {{host}}/bookings/3
+### 6. แก้ไขบางส่วน (200)
+PATCH {{host}}/bookings/11
 Content-Type: application/json
 
 { "hours": 3 }
 
-### ลบรายการที่เพิ่งสร้าง (204)
+### 7. ลบ (204)
 DELETE {{host}}/bookings/11
 
-### ผิด: ไม่พบรายการ (404)
-GET {{host}}/bookings/99
+### ================= กรณีส่งข้อมูลผิด =================
 
-### ผิด: date ผิดรูปแบบ (400)
-GET {{host}}/bookings?date=14-12-2026
+### ผิด 1: limit=100 (400 field limit)
+GET {{host}}/bookings?limit=100
 
-### ผิด: startHour นอกช่วง (400)
+### ผิด 2: room ไม่อยู่ในรายการ (400 field room)
+GET {{host}}/bookings?room=R999
+
+### ผิด 3: date ไม่มีอยู่จริงในปฏิทิน (400 field date)
+GET {{host}}/bookings?date=2026-02-31
+
+### ผิด 4: date รูปแบบผิด (400 field date)
+GET {{host}}/bookings?date=26-1-1
+
+### ผิด 5: POST วันที่ 2026-02-31 (400 ไม่มีวันที่นี้จริง)
 POST {{host}}/bookings
 Content-Type: application/json
 
-{ "room": "R401", "bookedBy": "มานี มีนา", "date": "2026-12-21", "startHour": 20, "hours": 2 }
+{
+  "room": "R301",
+  "bookedBy": "ทดสอบ",
+  "date": "2026-02-31",
+  "startHour": 9,
+  "hours": 2
+}
+
+### ผิด 6: สิ้นสุดเกิน 20 นาฬิกา 18+3=21 (400 กฎข้ามเขตข้อมูล)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "ทดสอบ",
+  "date": "2026-12-20",
+  "startHour": 18,
+  "hours": 3
+}
+
+### ผิด 7: startHour ต่ำกว่า 8 และ hours เกิน 4 (400 หลาย errors)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "ทดสอบ",
+  "date": "2026-12-20",
+  "startHour": 7,
+  "hours": 5
+}
+
+### ผิด 8: PATCH ด้วย Body ว่าง (400)
+PATCH {{host}}/bookings/3
+Content-Type: application/json
+
+{}
+
+### ผิด 9: PATCH แอบส่ง id (400 พบคีย์ที่ไม่รู้จัก)
+PATCH {{host}}/bookings/3
+Content-Type: application/json
+
+{ "id": 99 }
+
+### ผิด 10: PATCH ทำให้เวลาสิ้นสุดเกิน 20 (400 กฎข้ามเขตข้อมูล)
+PATCH {{host}}/bookings/3
+Content-Type: application/json
+
+{ "startHour": 18, "hours": 4 }
+
+### ผิด 11: รหัสไม่ใช่ตัวเลข (400 จาก ParseIntPipe)
+GET {{host}}/bookings/abc
+
+### ผิด 12: ไม่พบรหัสนี้ (404)
+GET {{host}}/bookings/99
+
+### ป้องกัน Mass Assignment: POST แอบส่ง id (201 id ถูกตัดทิ้ง)
+POST {{host}}/bookings
+Content-Type: application/json
+
+{
+  "id": 1,
+  "room": "R302",
+  "bookedBy": "ทดสอบแอบส่ง id",
+  "date": "2026-12-20",
+  "startHour": 18,
+  "hours": 2
+}

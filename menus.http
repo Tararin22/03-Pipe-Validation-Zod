@@ -1,37 +1,109 @@
+
 @host = http://localhost:3000/v1
 
-### อ่านรายการทั้งหมด (200)
+### 1. ดูรายการ (200)
 GET {{host}}/menus
 
-### กรองสองเงื่อนไข (200)
-GET {{host}}/menus?shop=ร้านป้าแดง&maxPrice=45
+### 2. กรองหมวดเครื่องดื่ม ราคาไม่เกิน 30 (200)
+GET {{host}}/menus?category=drink&maxPrice=30
 
-### ค้นหา (200)
-GET {{host}}/menus/search?q=coffee
+### 3. ค้นหา (200)
+GET {{host}}/menus/search?q=ชา
 
-### อ่านรายตัว (200)
-GET {{host}}/menus/3
+### 4. ดูเมนูเดียว (200)
+GET {{host}}/menus/5
 
-### สร้างรายการใหม่ (201)
+### 5. เพิ่มเมนู (201 ได้ id 11)
 POST {{host}}/menus
 Content-Type: application/json
 
-{ "name": "ข้าวไข่เจียว", "shop": "ร้านป้าแดง", "category": "rice", "price": 35, "spicyLevel": 0 }
+{
+  "name": "ข้าวผัดหมู",
+  "shop": "ร้านป้าแดง",
+  "category": "rice",
+  "price": 45,
+  "spicyLevel": 2
+}
 
-### แก้ไขบางเขตข้อมูล (200)
-PATCH {{host}}/menus/3
+### 6. แก้ไขบางส่วน (200)
+PATCH {{host}}/menus/11
 Content-Type: application/json
 
 { "price": 50 }
 
-### ลบรายการที่เพิ่งสร้าง (204)
+### 7. ลบ (204)
 DELETE {{host}}/menus/11
 
-### ผิด: ไม่พบรายการ (404)
-GET {{host}}/menus/99
+### ================= กรณีส่งข้อมูลผิด =================
 
-### ผิด: maxPrice ไม่ใช่ตัวเลข (400)
+### ผิด 1: page=0 (400 field page)
+GET {{host}}/menus?page=0
+
+### ผิด 2: maxPrice ไม่ใช่ตัวเลข (400 field maxPrice)
 GET {{host}}/menus?maxPrice=abc
 
-### ผิด: maxPrice ติดลบ (400)
-GET {{host}}/menus?maxPrice=-1
+### ผิด 3: category ไม่อยู่ในรายการ (400 field category)
+GET {{host}}/menus?category=unknown
+
+### ผิด 4: ค้นหาด้วย q ว่าง (400 field q)
+GET {{host}}/menus/search?q=
+
+### ผิด 5: เครื่องดื่มแต่ spicyLevel ไม่ใช่ 0 (400 กฎข้ามเขตข้อมูล)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ชาเขียวเผ็ด",
+  "shop": "Coffee Corner",
+  "category": "drink",
+  "price": 30,
+  "spicyLevel": 3
+}
+
+### ผิด 6: ไม่ส่ง shop และราคาต่ำกว่า 10 (400 หลาย errors)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "name": "ข้าวเปล่า",
+  "category": "rice",
+  "price": 5,
+  "spicyLevel": 0
+}
+
+### ผิด 7: PATCH ด้วย Body ว่าง (400)
+PATCH {{host}}/menus/3
+Content-Type: application/json
+
+{}
+
+### ผิด 8: PATCH แอบส่ง id (400 พบคีย์ที่ไม่รู้จัก)
+PATCH {{host}}/menus/3
+Content-Type: application/json
+
+{ "id": 99 }
+
+### ผิด 9: PATCH เปลี่ยนเป็น dessert พร้อมความเผ็ด 2 (400 กฎข้ามเขตข้อมูล)
+PATCH {{host}}/menus/3
+Content-Type: application/json
+
+{ "category": "dessert", "spicyLevel": 2 }
+
+### ผิด 10: รหัสไม่ใช่ตัวเลข (400 จาก ParseIntPipe)
+GET {{host}}/menus/abc
+
+### ผิด 11: ไม่พบรหัสนี้ (404)
+GET {{host}}/menus/99
+
+### ป้องกัน Mass Assignment: POST แอบส่ง id (201 id ถูกตัดทิ้ง)
+POST {{host}}/menus
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "ทดสอบแอบส่ง id",
+  "shop": "ร้านทดสอบ",
+  "category": "rice",
+  "price": 30,
+  "spicyLevel": 1
+}

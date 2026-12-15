@@ -1,54 +1,103 @@
-//ไฟล์นี้คือ "ชุดคำสั่งทดสอบ API" ครับ ลองยิงคำขอไปที่เซิร์ฟเวอร์ แล้วดูว่าตอบถูกไหม
+
 @host = http://localhost:3000/v1
 
-### อ่านรายการทั้งหมด (200)
+### 1. ดูรายการ (200)
 GET {{host}}/equipments
 
-### แบ่งหน้า (200)
-GET {{host}}/equipments?page=1&limit=3
+### 2. กรองตามประเภท + แบ่งหน้า (200)
+GET {{host}}/equipments?type=camera&page=1&limit=2
 
-### กรองสองเงื่อนไข (200)
-GET {{host}}/equipments?type=laptop&status=available
-
-### ค้นหา (200)
+### 3. ค้นหาจากชื่อ (200)
 GET {{host}}/equipments/search?q=canon
 
-### อ่านรายตัว (200)
+### 4. ดูชิ้นเดียว (200)
 GET {{host}}/equipments/3
 
-### สร้างรายการใหม่ (201)
+### 5. เพิ่มอุปกรณ์ (201 ได้ id 11)
 POST {{host}}/equipments
 Content-Type: application/json
 
-{ "name": "กล้อง GoPro Hero 12", "type": "camera", "status": "available", "pricePerDay": 280, "year": 2568 }
+{
+  "name": "กล้อง GoPro Hero 12",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 280,
+  "year": 2568
+}
 
-### แก้ไขบางเขตข้อมูล (200)
-PATCH {{host}}/equipments/3
+### 6. แก้ไขบางส่วน (200)
+PATCH {{host}}/equipments/11
 Content-Type: application/json
 
 { "status": "borrowed" }
 
-### ลบรายการที่เพิ่งสร้าง (204)
+### 7. ลบ (204)
 DELETE {{host}}/equipments/11
 
-### ผิด: ไม่พบรายการ (404)
-GET {{host}}/equipments/99
+### ================= กรณีส่งข้อมูลผิด =================
 
-### ผิด: type ไม่อยู่ในรายการ (400)
-GET {{host}}/equipments?type=phone
+### ผิด 1: page=0 (400 field page)
+GET {{host}}/equipments?page=0
 
-### ผิด: status ไม่อยู่ในรายการ (400)
-GET {{host}}/equipments?status=lost 
+### ผิด 2: limit=100 (400 field limit)
+GET {{host}}/equipments?limit=100
 
-### ลบรายการที่ 8
-DELETE {{host}}/equipments/8
+### ผิด 3: type ไม่อยู่ในรายการ (400 field type)
+GET {{host}}/equipments?type=unknown
 
-//@host = http://localhost:3000/v1
+### ผิด 4: ค้นหาด้วย q ว่าง (400 field q)
+GET {{host}}/equipments/search?q=
 
-### แก้สถานะของรายการที่ 1
-PATCH {{host}}/equipments/1
+### ผิด 5: ไม่ส่ง name, ราคาติดลบ, ปีนอกช่วง (400 หลาย errors)
+POST {{host}}/equipments
 Content-Type: application/json
 
 {
-  "status": "borrowed"
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": -5,
+  "year": 2000
+}
+
+### ผิด 6: status เป็น repair แต่ราคาไม่ใช่ 0 (400 กฎข้ามเขตข้อมูล)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "กล้องเสีย",
+  "type": "camera",
+  "status": "repair",
+  "pricePerDay": 300,
+  "year": 2568
+}
+
+### ผิด 7: PATCH ด้วย Body ว่าง (400)
+PATCH {{host}}/equipments/3
+Content-Type: application/json
+
+{}
+
+### ผิด 8: PATCH แอบส่ง id (400 พบคีย์ที่ไม่รู้จัก)
+PATCH {{host}}/equipments/3
+Content-Type: application/json
+
+{ "id": 99 }
+
+### ผิด 9: รหัสไม่ใช่ตัวเลข (400 จาก ParseIntPipe)
+GET {{host}}/equipments/abc
+
+### ผิด 10: ไม่พบรหัสนี้ (404)
+GET {{host}}/equipments/99
+
+### ป้องกัน Mass Assignment: POST แอบส่ง id (201 id ถูกตัดทิ้ง ได้ id ใหม่ที่ระบบออกให้)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "ทดสอบแอบส่ง id",
+  "type": "laptop",
+  "status": "available",
+  "pricePerDay": 100,
+  "year": 2560
 }

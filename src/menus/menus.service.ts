@@ -1,3 +1,4 @@
+
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { paginate } from '../common/pagination.js';
 import { Menu, menus } from './menus.data.js';
@@ -7,9 +8,19 @@ export class MenusService {
   private items: Menu[] = menus.map((item) => ({ ...item }));
   private nextId = 11;
 
-  findAll(shop: string | undefined, maxPrice: number | undefined, page: number, limit: number) {
+  // เพิ่มตัวกรอง category (ตามโจทย์ใบงานที่ 3) ส่วน shop ยังคงไว้เหมือนเดิม
+  findAll(
+    category: string | undefined,
+    shop: string | undefined,
+    maxPrice: number | undefined,
+    page: number,
+    limit: number,
+  ) {
     const filtered = this.items.filter(
-      (item) => (!shop || item.shop === shop) && (maxPrice === undefined || item.price <= maxPrice),
+      (item) =>
+        (!category || item.category === category) &&
+        (!shop || item.shop === shop) &&
+        (maxPrice === undefined || item.price <= maxPrice),
     );
     return paginate(filtered, page, limit);
   }

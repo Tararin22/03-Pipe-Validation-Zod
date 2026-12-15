@@ -53,4 +53,4 @@ export class EquipmentsService {
     const item = this.findOne(id);
     this.items.splice(this.items.indexOf(item), 1);
   }
-} 
+}   
